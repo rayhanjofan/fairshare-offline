@@ -131,7 +131,7 @@ public class DashboardFrame extends JFrame {
         bottomPanel.add(addContributionButton);
 
         // Event Listeners
-        auditButton.addActionListener(evt -> new ContributionAuditFrame().setVisible(true));
+        auditButton.addActionListener(evt -> openAuditFrame());
         teamButton.addActionListener(evt -> showModuleInProgress("Tim & Anggota", "feat/team-management"));
         taskButton.addActionListener(evt -> showModuleInProgress("Tugas & Milestone", "feat/task-management"));
         weiReportButton.addActionListener(evt -> showModuleInProgress("Laporan WEI", "feat/login-wei-report"));
@@ -189,6 +189,17 @@ public class DashboardFrame extends JFrame {
         totalLogsValueLabel.setText(String.valueOf(totalLogs));
         totalPointsValueLabel.setText(String.format("%.1f", totalPoints));
         verifiedLogsValueLabel.setText(String.valueOf(verifiedLogs));
+    }
+
+    private void openAuditFrame() {
+        ContributionAuditFrame auditFrame = new ContributionAuditFrame(service);
+        auditFrame.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                refreshStatistics();
+            }
+        });
+        auditFrame.setVisible(true);
     }
 
     private void showModuleInProgress(String moduleName, String branchName) {

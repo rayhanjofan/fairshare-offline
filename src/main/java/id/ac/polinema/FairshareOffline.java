@@ -1,16 +1,25 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- */
-
 package id.ac.polinema;
 
-import id.ac.polinema.ui.LoginFrame;
+import id.ac.polinema.ui.DashboardFrame;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
 /**
+ * Entry point utama aplikasi FairShare Offline.
  *
  * @author jopan
  */
 public class FairshareOffline {
     public static void main(String[] args) {
-        java.awt.EventQueue.invokeLater(() -> new LoginFrame().setVisible(true));
+        try {
+            for (UIManager.LookAndFeelInfo info : UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        SwingUtilities.invokeLater(() -> new DashboardFrame().setVisible(true));
     }
 }

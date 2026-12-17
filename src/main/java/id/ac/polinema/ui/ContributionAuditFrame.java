@@ -47,12 +47,23 @@ public class ContributionAuditFrame extends JFrame {
     private JLabel totalLogLabel;
 
     public ContributionAuditFrame() {
-        this(null);
+        this(null, null, EXIT_ON_CLOSE);
     }
 
     public ContributionAuditFrame(String username) {
-        this.service = new FairShareService(new JdbcContributionRepository("fairshare.db"));
+        this(null, username, EXIT_ON_CLOSE);
+    }
+
+    public ContributionAuditFrame(FairShareService service) {
+        this(service, null, DISPOSE_ON_CLOSE);
+    }
+
+    private ContributionAuditFrame(FairShareService service, String username, int closeOperation) {
+        this.service = (service != null)
+                ? service
+                : new FairShareService(new JdbcContributionRepository("fairshare.db"));
         initComponents();
+        setDefaultCloseOperation(closeOperation);
         configureWindow(username);
         seedSampleContributionsIfEmpty();
         loadContributions();
