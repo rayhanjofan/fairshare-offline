@@ -38,17 +38,12 @@ Aplikasi desktop **FairShare Desk** untuk pemantauan, pencatatan, dan audit kont
 | **Anggota 3** | `feat/task-management` | `TaskManagementFrame`, `AddTaskDialog` |
 | **Anggota 4** | `feat/login-wei-report` | `LoginFrame`, `WeiReportFrame` |
 
-## Standar Desain UI (Dark Theme Palette)
+## Standar Desain UI (Java Swing Standar / Nimbus)
 
-Gunakan palet warna berikut agar tampilan seluruh layar seragam:
-
-| Peran | Hex Color |
-| :--- | :--- |
-| **Background Utama** | `#0B0F19` |
-| **Panel / Card** | `#111827` |
-| **Secondary / Input / Hover** | `#1F2937` |
-| **Aksen Cyan** | `#22D3EE` |
-| **Aksen Mint** | `#34D399` |
+Gunakan tampilan **standar Java Swing (Nimbus / default NetBeans Matisse)** yang bersih, sederhana, dan konsisten dengan `ContributionAuditFrame` serta `ContributionFormFrame`:
+- Latar belakang netral/terang standar Swing (tanpa custom warna neon gelap yang mencolok).
+- Pengelompokan panel menggunakan `BorderFactory.createTitledBorder(...)` dan tata letak rapi (`BorderLayout`, `GridLayout`, `FlowLayout`, atau NetBeans Matisse `GroupLayout`).
+- Komponen standar (`JButton`, `JLabel`, `JTable`, `JComboBox`, `JCheckBox`, `JTextField`) dengan label yang jelas dan tidak terpotong.
 
 ## Aturan Wajib Tiap Layar
 
