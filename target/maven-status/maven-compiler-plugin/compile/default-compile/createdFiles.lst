@@ -1,0 +1,8 @@
+id\ac\polinema\FairShareService.class
+id\ac\polinema\ui\ContributionFormFrame.class
+id\ac\polinema\model\Reviewable.class
+id\ac\polinema\model\CodingContribution.class
+id\ac\polinema\FairshareOffline.class
+id\ac\polinema\repository\ContributionRepository.class
+id\ac\polinema\model\ContributionItem.class
+id\ac\polinema\repository\InMemoryContributionRepository.class
