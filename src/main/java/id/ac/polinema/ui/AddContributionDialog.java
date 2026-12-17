@@ -1,7 +1,13 @@
 package id.ac.polinema.ui;
 
-import id.ac.polinema.FairShareService;
 import id.ac.polinema.model.CodingContribution;
+import id.ac.polinema.model.ContributionItem;
+import id.ac.polinema.model.DesignContribution;
+import id.ac.polinema.model.DocumentContribution;
+import id.ac.polinema.model.Member;
+import id.ac.polinema.model.Task;
+import id.ac.polinema.model.Team;
+import id.ac.polinema.service.ContributionService;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Frame;
@@ -9,39 +15,53 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.util.List;
+import java.util.Objects;
 import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JPasswordField;
+import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
 /**
- * Dialog modal untuk menambahkan log kontribusi baru ke FairShareService.
+ * Dialog modal untuk menambahkan log kontribusi baru ke ContributionService
+ * dengan dukungan kategori polimorfik (CODING, DOCUMENT, DESIGN) serta relasi Team, Member, Task.
  *
  * @author jopan
  */
 public class AddContributionDialog extends JDialog {
 
-    private final FairShareService service;
+    private final ContributionService service;
     private boolean saved = false;
 
-    private JTextField memberNameField;
+    private JComboBox<Team> teamComboBox;
+    private JComboBox<Member> memberComboBox;
+    private JComboBox<Task> taskComboBox;
+
+    private JRadioButton codingRadioButton;
+    private JRadioButton documentRadioButton;
+    private JRadioButton designRadioButton;
+    private ButtonGroup categoryGroup;
+
     private JTextField taskTitleField;
     private JTextField hoursField;
-    private JPasswordField pmPinField;
     private JTextArea noteArea;
     private JButton saveButton;
     private JButton cancelButton;
 
-    public AddContributionDialog(Frame parent, FairShareService service) {
+    public AddContributionDialog(Frame parent, ContributionService service) {
         super(parent, true);
-        this.service = service;
+        this.service = Objects.requireNonNull(service, "ContributionService must not be null");
         initComponents();
+        loadSeedDropdowns();
         configureDialog(parent);
     }
 
@@ -63,41 +83,69 @@ public class AddContributionDialog extends JDialog {
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        memberNameField = new JTextField(20);
-        taskTitleField = new JTextField(20);
+        teamComboBox = new JComboBox<>();
+        memberComboBox = new JComboBox<>();
+        taskComboBox = new JComboBox<>();
+
+        codingRadioButton = new JRadioButton("CODING (1.5x)", true);
+        documentRadioButton = new JRadioButton("DOCUMENT (1.0x)");
+        designRadioButton = new JRadioButton("DESIGN (1.2x)");
+        categoryGroup = new ButtonGroup();
+        categoryGroup.add(codingRadioButton);
+        categoryGroup.add(documentRadioButton);
+        categoryGroup.add(designRadioButton);
+
+        JPanel categoryPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        categoryPanel.add(codingRadioButton);
+        categoryPanel.add(documentRadioButton);
+        categoryPanel.add(designRadioButton);
+
+        taskTitleField = new JTextField(22);
         hoursField = new JTextField(10);
-        pmPinField = new JPasswordField(10);
-        noteArea = new JTextArea(4, 20);
+        noteArea = new JTextArea(4, 22);
         JScrollPane noteScrollPane = new JScrollPane(noteArea);
 
-        // Baris 0: Nama Anggota
-        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.0;
-        formPanel.add(new JLabel("Nama Anggota:"), gbc);
-        gbc.gridx = 1; gbc.weightx = 1.0;
-        formPanel.add(memberNameField, gbc);
+        int row = 0;
 
-        // Baris 1: Judul Task
-        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0.0;
-        formPanel.add(new JLabel("Judul Task / Fitur:"), gbc);
+        gbc.gridx = 0; gbc.gridy = row; gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Tim Proyek:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        formPanel.add(teamComboBox, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Anggota:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        formPanel.add(memberComboBox, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Task Terkait:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        formPanel.add(taskComboBox, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Kategori Kontribusi:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        formPanel.add(categoryPanel, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Judul Task / Aktivitas:"), gbc);
         gbc.gridx = 1; gbc.weightx = 1.0;
         formPanel.add(taskTitleField, gbc);
 
-        // Baris 2: Durasi Kerja
-        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0.0;
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; gbc.weightx = 0.0;
         formPanel.add(new JLabel("Durasi Kerja (Jam):"), gbc);
         gbc.gridx = 1; gbc.weightx = 1.0;
         formPanel.add(hoursField, gbc);
 
-        // Baris 3: PIN PM
-        gbc.gridx = 0; gbc.gridy = 3; gbc.weightx = 0.0;
-        formPanel.add(new JLabel("PIN Verifikasi PM:"), gbc);
-        gbc.gridx = 1; gbc.weightx = 1.0;
-        formPanel.add(pmPinField, gbc);
-
-        // Baris 4: Catatan Review
-        gbc.gridx = 0; gbc.gridy = 4; gbc.weightx = 0.0;
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; gbc.weightx = 0.0;
         gbc.anchor = GridBagConstraints.NORTHWEST;
-        formPanel.add(new JLabel("Catatan Review:"), gbc);
+        formPanel.add(new JLabel("Catatan Awal / Review:"), gbc);
         gbc.gridx = 1; gbc.weightx = 1.0; gbc.weighty = 1.0;
         gbc.fill = GridBagConstraints.BOTH;
         formPanel.add(noteScrollPane, gbc);
@@ -110,6 +158,8 @@ public class AddContributionDialog extends JDialog {
         buttonGrid.add(cancelButton);
         buttonsPanel.add(buttonGrid);
 
+        teamComboBox.addActionListener(evt -> onTeamChanged());
+        taskComboBox.addActionListener(evt -> onTaskChanged());
         saveButton.addActionListener(this::saveButtonActionPerformed);
         cancelButton.addActionListener(evt -> dispose());
 
@@ -119,6 +169,44 @@ public class AddContributionDialog extends JDialog {
         pack();
     }
 
+    private void loadSeedDropdowns() {
+        List<Team> teams = service.getAvailableTeams();
+        teamComboBox.setModel(new DefaultComboBoxModel<>(teams.toArray(Team[]::new)));
+        if (!teams.isEmpty()) {
+            teamComboBox.setSelectedIndex(0);
+            onTeamChanged();
+        }
+    }
+
+    private void onTeamChanged() {
+        Team selectedTeam = (Team) teamComboBox.getSelectedItem();
+        String teamId = selectedTeam == null ? "" : selectedTeam.getTeamId();
+
+        List<Member> members = service.getMembersForTeam(teamId);
+        memberComboBox.setModel(new DefaultComboBoxModel<>(members.toArray(Member[]::new)));
+
+        List<Task> tasks = service.getTasksForTeam(teamId);
+        taskComboBox.setModel(new DefaultComboBoxModel<>(tasks.toArray(Task[]::new)));
+        if (!tasks.isEmpty()) {
+            taskComboBox.setSelectedIndex(0);
+            onTaskChanged();
+        }
+    }
+
+    private void onTaskChanged() {
+        Task selectedTask = (Task) taskComboBox.getSelectedItem();
+        if (selectedTask == null) {
+            return;
+        }
+        taskTitleField.setText(selectedTask.getTitle());
+        String category = selectedTask.getCategory().toUpperCase();
+        switch (category) {
+            case DocumentContribution.TYPE -> documentRadioButton.setSelected(true);
+            case DesignContribution.TYPE -> designRadioButton.setSelected(true);
+            default -> codingRadioButton.setSelected(true);
+        }
+    }
+
     private void configureDialog(Frame parent) {
         setResizable(false);
         setLocationRelativeTo(parent);
@@ -126,36 +214,71 @@ public class AddContributionDialog extends JDialog {
         saveButton.setToolTipText("Validasi dan simpan log kontribusi baru");
         cancelButton.setToolTipText("Tutup dialog tanpa menyimpan");
 
-        memberNameField.setToolTipText("Masukkan nama lengkap anggota tim");
-        taskTitleField.setToolTipText("Masukkan judul task atau fitur yang dikerjakan");
+        taskTitleField.setToolTipText("Judul aktivitas atau task yang dikerjakan");
         hoursField.setToolTipText("Masukkan durasi kerja dalam angka jam (contoh: 2.5)");
-        pmPinField.setToolTipText("Masukkan PIN rahasia PM (minimal 4 karakter)");
-        pmPinField.setEchoChar('*');
-        pmPinField.setText("");
 
         noteArea.setLineWrap(true);
         noteArea.setWrapStyleWord(true);
     }
 
-    private void saveButtonActionPerformed(java.awt.event.ActionEvent evt) {
-        String memberName = memberNameField.getText().trim();
-        String taskTitle = taskTitleField.getText().trim();
-        String hoursText = hoursField.getText().trim();
-        String pmPin = new String(pmPinField.getPassword()).trim();
-        String reviewNote = noteArea.getText().trim();
+    private String getSelectedCategory() {
+        if (documentRadioButton.isSelected()) {
+            return DocumentContribution.TYPE;
+        }
+        if (designRadioButton.isSelected()) {
+            return DesignContribution.TYPE;
+        }
+        return CodingContribution.TYPE;
+    }
 
-        // Validasi 1: Isian wajib tidak boleh kosong
-        if (memberName.isEmpty() || taskTitle.isEmpty() || hoursText.isEmpty() || pmPin.isEmpty()) {
+    private ContributionItem buildPolymorphicContribution(
+            String category,
+            String teamId,
+            String taskId,
+            String memberName,
+            String taskTitle,
+            double hours,
+            String reviewNote
+    ) {
+        return switch (category) {
+            case DocumentContribution.TYPE -> new DocumentContribution(
+                    null, teamId, taskId, memberName, taskTitle, hours, reviewNote, ContributionItem.STATUS_PENDING);
+            case DesignContribution.TYPE -> new DesignContribution(
+                    null, teamId, taskId, memberName, taskTitle, hours, reviewNote, ContributionItem.STATUS_PENDING);
+            default -> new CodingContribution(
+                    null, teamId, taskId, memberName, taskTitle, hours, reviewNote, ContributionItem.STATUS_PENDING);
+        };
+    }
+
+    private void saveButtonActionPerformed(java.awt.event.ActionEvent evt) {
+        Team selectedTeam = (Team) teamComboBox.getSelectedItem();
+        Member selectedMember = (Member) memberComboBox.getSelectedItem();
+        Task selectedTask = (Task) taskComboBox.getSelectedItem();
+
+        if (selectedTeam == null || selectedMember == null || selectedTask == null) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Nama anggota, judul task, durasi kerja, dan PIN PM wajib diisi.",
+                    "Tim, anggota, dan task terkait wajib dipilih.",
                     "Input Tidak Valid",
                     JOptionPane.ERROR_MESSAGE
             );
             return;
         }
 
-        // Validasi 2: Durasi harus berupa angka dalam rentang wajar (0 < jam <= 24)
+        String taskTitle = taskTitleField.getText().trim();
+        String hoursText = hoursField.getText().trim();
+        String reviewNote = noteArea.getText().trim();
+
+        if (taskTitle.isEmpty() || hoursText.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Judul task dan durasi kerja wajib diisi.",
+                    "Input Tidak Valid",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+
         double hours;
         try {
             hours = Double.parseDouble(hoursText);
@@ -179,21 +302,27 @@ public class AddContributionDialog extends JDialog {
             return;
         }
 
-        // Validasi 3: Panjang PIN PM minimal 4 karakter
-        if (pmPin.length() < 4) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "PIN Verifikasi PM minimal terdiri dari 4 karakter.",
-                    "Input Tidak Valid",
-                    JOptionPane.ERROR_MESSAGE
-            );
-            return;
-        }
+        String category = getSelectedCategory();
+        ContributionItem contribution = buildPolymorphicContribution(
+                category,
+                selectedTeam.getTeamId(),
+                selectedTask.getTaskId(),
+                selectedMember.getName(),
+                taskTitle,
+                hours,
+                reviewNote
+        );
 
-        // Dialog konfirmasi sebelum menyimpan data penting
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                String.format("Simpan kontribusi \"%s\" oleh %s (%.1f jam)?", taskTitle, memberName, hours),
+                String.format(
+                        "Simpan kontribusi [%s] \"%s\" oleh %s (%.1f jam = %.1f poin)?",
+                        contribution.getContributionType(),
+                        contribution.getTaskTitle(),
+                        contribution.getMemberName(),
+                        contribution.getHoursSpent(),
+                        contribution.calculatePoints()
+                ),
                 "Konfirmasi Simpan Kontribusi",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE
@@ -202,7 +331,6 @@ public class AddContributionDialog extends JDialog {
             return;
         }
 
-        CodingContribution contribution = new CodingContribution(memberName, taskTitle, hours, reviewNote);
         service.recordContribution(contribution);
         saved = true;
         dispose();

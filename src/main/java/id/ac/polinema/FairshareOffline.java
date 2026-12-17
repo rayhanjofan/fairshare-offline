@@ -1,5 +1,8 @@
 package id.ac.polinema;
 
+import id.ac.polinema.model.User;
+import id.ac.polinema.repository.JdbcContributionRepository;
+import id.ac.polinema.service.ContributionService;
 import id.ac.polinema.ui.DashboardFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -10,6 +13,7 @@ import javax.swing.UIManager;
  * @author jopan
  */
 public class FairshareOffline {
+
     public static void main(String[] args) {
         try {
             for (UIManager.LookAndFeelInfo info : UIManager.getInstalledLookAndFeels()) {
@@ -20,6 +24,12 @@ public class FairshareOffline {
             }
         } catch (Exception ignored) {
         }
-        SwingUtilities.invokeLater(() -> new DashboardFrame().setVisible(true));
+
+        SwingUtilities.invokeLater(() -> {
+            ContributionService service = new ContributionService(new JdbcContributionRepository("fairshare.db"));
+            service.seedSampleContributionsIfEmpty();
+            User demoDosen = new User("USR-01", "dosen1", "Dr. Andi Wijaya", User.Role.DOSEN);
+            new DashboardFrame(demoDosen, service).setVisible(true);
+        });
     }
 }
