@@ -231,7 +231,7 @@ public class ContributionService {
         List<Task> allTasks = List.of(
                 new Task("TSK-01", "TM-01", "Integrasi JDBC SQLite & CRUD Repository", "CODING", 4.5, "244107020001", "IN_PROGRESS"),
                 new Task("TSK-02", "TM-01", "Wireframe Dashboard & Audit Swing", "DESIGN", 3.0, "244107020002", "DONE"),
-                new Task("TSK-03", "TM-01", "Penyusunan Dokumentasi ERD & SRS", "DOCUMENT", 2.5, "244107020003", "OPEN"),
+                new Task("TSK-03", "TM-01", "Penyusunan Dokumentasi ERD & SRS", "DOCUMENT", 2.5, "244107020003", "TODO"),
                 new Task("TSK-04", "TM-02", "Validasi Input Form Dialog Kontribusi", "CODING", 3.5, "244107020004", "IN_PROGRESS")
         );
         if (teamId == null || teamId.isBlank()) {
