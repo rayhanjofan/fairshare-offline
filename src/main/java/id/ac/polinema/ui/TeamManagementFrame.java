@@ -202,7 +202,7 @@ public class TeamManagementFrame extends JFrame {
         memberTableModel.setRowCount(0);
         for (Member member : members) {
             displayedMembers.add(member);
-            Team team = teamById.get(member.getTeamId());
+            Team team = teamById.get(member.getTeamIdAsInt());
             String teamLabel = (team != null) ? team.toString() : "Kelompok #" + member.getTeamId();
             memberTableModel.addRow(new Object[]{member.getNim(), member.getName(), member.getTeamRole(), teamLabel});
         }

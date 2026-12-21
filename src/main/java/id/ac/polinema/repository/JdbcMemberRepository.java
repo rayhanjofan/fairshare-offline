@@ -47,7 +47,7 @@ public class JdbcMemberRepository implements MemberRepository {
     public void save(Member member) {
         String sql = "INSERT INTO members (team_id, nim, name, team_role) VALUES (?, ?, ?, ?)";
         try {
-            run.update(sql, member.getTeamId(), member.getNim(), member.getName(), member.getTeamRole());
+            run.update(sql, member.getTeamIdAsInt(), member.getNim(), member.getName(), member.getTeamRole());
         } catch (SQLException e) {
             throw new IllegalStateException("Gagal menyimpan anggota: " + member.getName(), e);
         }
