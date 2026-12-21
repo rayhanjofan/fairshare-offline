@@ -1,0 +1,7 @@
+target/
+*.db
+*.class
+nbactions.xml
+nb-configuration.xml
+.DS_Store
+Thumbs.db
