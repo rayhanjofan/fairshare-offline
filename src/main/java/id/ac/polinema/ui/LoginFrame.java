@@ -1,109 +1,228 @@
 package id.ac.polinema.ui;
 
-import id.ac.polinema.PasswordHasher;
 import id.ac.polinema.model.User;
-import id.ac.polinema.repository.JdbcUserRepository;
-import id.ac.polinema.repository.UserRepository;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
+import id.ac.polinema.repository.InMemoryUserRepository;
+import id.ac.polinema.service.AuthService;
+import id.ac.polinema.service.Authenticator;
+import java.util.Arrays;
+import java.util.function.Consumer;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
 
 /**
- * Layar login sederhana dengan validasi username dan password ter-hash (SHA-256).
- *
- * @author jopan
+ * Layar login (DOSEN / PM / MAHASISWA). Password dicek sebagai hash SHA-256
+ * dan objek User diteruskan ke layar berikutnya.
  */
-public class LoginFrame extends JFrame {
+public class LoginFrame extends javax.swing.JFrame {
 
-    private final UserRepository userRepository;
+    private final Authenticator authenticator;
+    private final Consumer<User> onSuccess;
 
-    private JTextField usernameField;
-    private JPasswordField passwordField;
-    private JButton loginButton;
-
+    /** Standalone: setelah login membuka Laporan WEI. */
     public LoginFrame() {
-        this.userRepository = new JdbcUserRepository("fairshare.db");
+        this(user -> {
+            WeiReportFrame report = new WeiReportFrame(user);
+            report.setDefaultCloseOperation(EXIT_ON_CLOSE);
+            report.setVisible(true);
+        });
+    }
+
+    /** OVERLOADING: layar tujuan setelah login ditentukan pemanggil (mis. DashboardFrame). */
+    public LoginFrame(Consumer<User> onSuccess) {
+        this(new AuthService(new InMemoryUserRepository()), onSuccess);
+    }
+
+    /** OVERLOADING: penyedia autentikasi juga bisa diganti (Dependency Inversion). */
+    public LoginFrame(Authenticator authenticator, Consumer<User> onSuccess) {
+        this.authenticator = authenticator;
+        this.onSuccess = onSuccess;
         initComponents();
-        configureWindow();
-    }
-
-    private void initComponents() {
-        setTitle("FairShare Desk - Login");
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-
-        JPanel rootPanel = new JPanel(new BorderLayout(10, 10));
-        rootPanel.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
-
-        JPanel formPanel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 6, 5, 6);
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        usernameField = new JTextField(18);
-        passwordField = new JPasswordField(18);
-
-        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.0;
-        formPanel.add(new JLabel("Username:"), gbc);
-        gbc.gridx = 1; gbc.weightx = 1.0;
-        formPanel.add(usernameField, gbc);
-
-        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0.0;
-        formPanel.add(new JLabel("Password:"), gbc);
-        gbc.gridx = 1; gbc.weightx = 1.0;
-        formPanel.add(passwordField, gbc);
-
-        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        loginButton = new JButton("Login");
-        loginButton.addActionListener(this::loginButtonActionPerformed);
-        buttonsPanel.add(loginButton);
-
-        rootPanel.add(formPanel, BorderLayout.CENTER);
-        rootPanel.add(buttonsPanel, BorderLayout.SOUTH);
-
-        setContentPane(rootPanel);
-        pack();
-    }
-
-    private void configureWindow() {
+        DefaultComboBoxModel<String> roles = new DefaultComboBoxModel<>();
+        for (User.Role role : User.Role.values()) {
+            roles.addElement(role.name());
+        }
+        roleComboBox.setModel(roles);
+        getRootPane().setDefaultButton(loginButton);
         setResizable(false);
         setLocationRelativeTo(null);
-        passwordField.setEchoChar('*');
-        passwordField.setText("");
-        getRootPane().setDefaultButton(loginButton);
     }
 
-    private void loginButtonActionPerformed(java.awt.event.ActionEvent evt) {
-        String username = usernameField.getText().trim();
-        String password = new String(passwordField.getPassword());
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
 
-        User user = userRepository.findByUsername(username);
-        if (user == null || !user.getPasswordHash().equals(PasswordHasher.hash(password))) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Invalid username or password.",
-                    "Login failed",
-                    JOptionPane.ERROR_MESSAGE
-            );
+        titleLabel = new javax.swing.JLabel();
+        subtitleLabel = new javax.swing.JLabel();
+        usernameLabel = new javax.swing.JLabel();
+        usernameField = new javax.swing.JTextField();
+        passwordLabel = new javax.swing.JLabel();
+        passwordField = new javax.swing.JPasswordField();
+        roleLabel = new javax.swing.JLabel();
+        roleComboBox = new javax.swing.JComboBox<>();
+        showPasswordCheckBox = new javax.swing.JCheckBox();
+        hintLabel = new javax.swing.JLabel();
+        exitButton = new javax.swing.JButton();
+        loginButton = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("FairShare Desk - Login");
+
+        titleLabel.setFont(new java.awt.Font("SansSerif", 1, 20));
+        titleLabel.setText("FairShare Desk");
+
+        subtitleLabel.setText("Masuk untuk melihat kontribusi tim");
+
+        usernameLabel.setText("Username:");
+
+
+        passwordLabel.setText("Password:");
+
+
+        roleLabel.setText("Masuk sebagai:");
+
+
+        showPasswordCheckBox.setText("Tampilkan password");
+        showPasswordCheckBox.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent evt) {
+                    showPasswordCheckBoxActionPerformed(evt);
+                }
+        });
+
+        hintLabel.setText("Akun demo: dosen1, pm1, mhs1");
+
+        exitButton.setText("Keluar");
+        exitButton.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent evt) {
+                    exitButtonActionPerformed(evt);
+                }
+        });
+
+        loginButton.setText("Login");
+        loginButton.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent evt) {
+                    loginButtonActionPerformed(evt);
+                }
+        });
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(titleLabel)
+                    .addComponent(subtitleLabel)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(usernameLabel)
+                            .addComponent(passwordLabel)
+                            .addComponent(roleLabel))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(usernameField, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(passwordField, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(roleComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(showPasswordCheckBox)))
+                    .addComponent(hintLabel)
+                    .addGroup(layout.createSequentialGroup()
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(exitButton)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(loginButton)))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(titleLabel)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(subtitleLabel)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(usernameLabel)
+                    .addComponent(usernameField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(passwordLabel)
+                    .addComponent(passwordField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(roleLabel)
+                    .addComponent(roleComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(showPasswordCheckBox)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(hintLabel)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(loginButton)
+                    .addComponent(exitButton))
+                .addContainerGap())
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void showPasswordCheckBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showPasswordCheckBoxActionPerformed
+        passwordField.setEchoChar(showPasswordCheckBox.isSelected() ? (char) 0 : '*');
+    }//GEN-LAST:event_showPasswordCheckBoxActionPerformed
+
+    private void exitButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exitButtonActionPerformed
+        dispose();
+    }//GEN-LAST:event_exitButtonActionPerformed
+
+    private void loginButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loginButtonActionPerformed
+        String username = usernameField.getText().trim();
+        char[] password = passwordField.getPassword();
+
+        if (username.isEmpty() || password.length == 0) {
+            JOptionPane.showMessageDialog(this, "Username dan password wajib diisi.",
+                    "Input Tidak Valid", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        User.Role role = User.Role.valueOf((String) roleComboBox.getSelectedItem());
+        User user = authenticator.authenticate(username, password, role);
+        Arrays.fill(password, '\0');
+        if (user == null) {
+            JOptionPane.showMessageDialog(this, "Username, password, atau role salah.",
+                    "Login Gagal", JOptionPane.ERROR_MESSAGE);
             passwordField.setText("");
             return;
         }
 
         dispose();
-        new ContributionAuditFrame(username).setVisible(true);
-    }
+        onSuccess.accept(user);
+    }//GEN-LAST:event_loginButtonActionPerformed
 
     public static void main(String[] args) {
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+            // tetap memakai tampilan bawaan
+        }
         java.awt.EventQueue.invokeLater(() -> new LoginFrame().setVisible(true));
     }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton exitButton;
+    private javax.swing.JLabel hintLabel;
+    private javax.swing.JButton loginButton;
+    private javax.swing.JPasswordField passwordField;
+    private javax.swing.JLabel passwordLabel;
+    private javax.swing.JComboBox<String> roleComboBox;
+    private javax.swing.JLabel roleLabel;
+    private javax.swing.JCheckBox showPasswordCheckBox;
+    private javax.swing.JLabel subtitleLabel;
+    private javax.swing.JLabel titleLabel;
+    private javax.swing.JTextField usernameField;
+    private javax.swing.JLabel usernameLabel;
+    // End of variables declaration//GEN-END:variables
 }
