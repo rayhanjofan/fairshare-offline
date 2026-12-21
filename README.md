@@ -1,4 +1,4 @@
-# FairShare Desk (`fairshare-offline`)
+# FairShare Desk (`fairshare-offline`) 
 
 Aplikasi desktop **FairShare Desk** untuk pemantauan, pencatatan, dan audit kontribusi tim secara offline. Proyek ini dibangun dengan **Java 24**, **Maven**, **Java Swing / NetBeans Matisse**, dan penyimpanan lokal **SQLite** menggunakan arsitektur **SOLID** (**Model – Repository – Service – UI**).
 
