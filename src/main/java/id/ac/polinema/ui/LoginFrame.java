@@ -2,6 +2,7 @@ package id.ac.polinema.ui;
 
 import id.ac.polinema.model.User;
 import id.ac.polinema.repository.InMemoryUserRepository;
+import id.ac.polinema.repository.UserRepository;
 import id.ac.polinema.service.AuthService;
 import id.ac.polinema.service.Authenticator;
 import java.util.Arrays;
@@ -10,12 +11,13 @@ import javax.swing.DefaultComboBoxModel;
 import javax.swing.JOptionPane;
 
 /**
- * Layar login (DOSEN / PM / MAHASISWA). Password dicek sebagai hash SHA-256
- * dan objek User diteruskan ke layar berikutnya.
+ * Layar login (DOSEN / PM / MAHASISWA) beserta opsi Daftar Akun Mahasiswa.
+ * Password dicek sebagai hash SHA-256 dan objek User diteruskan ke layar berikutnya.
  */
 public class LoginFrame extends javax.swing.JFrame {
 
     private final Authenticator authenticator;
+    private final UserRepository userRepository;
     private final Consumer<User> onSuccess;
 
     /** Standalone: setelah login membuka Laporan WEI. */
@@ -29,12 +31,23 @@ public class LoginFrame extends javax.swing.JFrame {
 
     /** OVERLOADING: layar tujuan setelah login ditentukan pemanggil (mis. DashboardFrame). */
     public LoginFrame(Consumer<User> onSuccess) {
-        this(new AuthService(new InMemoryUserRepository()), onSuccess);
+        this(new InMemoryUserRepository(), onSuccess);
+    }
+
+    /** OVERLOADING: memakai UserRepository tertentu (mis. PostgresUserRepository / JdbcUserRepository). */
+    public LoginFrame(UserRepository userRepository, Consumer<User> onSuccess) {
+        this(new AuthService(userRepository), userRepository, onSuccess);
     }
 
     /** OVERLOADING: penyedia autentikasi juga bisa diganti (Dependency Inversion). */
     public LoginFrame(Authenticator authenticator, Consumer<User> onSuccess) {
+        this(authenticator, extractUserRepository(authenticator), onSuccess);
+    }
+
+    /** OVERLOADING: penyedia autentikasi dan UserRepository eksplisit. */
+    public LoginFrame(Authenticator authenticator, UserRepository userRepository, Consumer<User> onSuccess) {
         this.authenticator = authenticator;
+        this.userRepository = userRepository;
         this.onSuccess = onSuccess;
         initComponents();
         DefaultComboBoxModel<String> roles = new DefaultComboBoxModel<>();
@@ -42,9 +55,17 @@ public class LoginFrame extends javax.swing.JFrame {
             roles.addElement(role.name());
         }
         roleComboBox.setModel(roles);
+        registerButton.setEnabled(this.userRepository != null);
         getRootPane().setDefaultButton(loginButton);
         setResizable(false);
         setLocationRelativeTo(null);
+    }
+
+    private static UserRepository extractUserRepository(Authenticator authenticator) {
+        if (authenticator instanceof AuthService authService) {
+            return authService.getUserRepository();
+        }
+        return null;
     }
 
     @SuppressWarnings("unchecked")
@@ -61,6 +82,7 @@ public class LoginFrame extends javax.swing.JFrame {
         roleComboBox = new javax.swing.JComboBox<>();
         showPasswordCheckBox = new javax.swing.JCheckBox();
         hintLabel = new javax.swing.JLabel();
+        registerButton = new javax.swing.JButton();
         exitButton = new javax.swing.JButton();
         loginButton = new javax.swing.JButton();
 
@@ -74,12 +96,9 @@ public class LoginFrame extends javax.swing.JFrame {
 
         usernameLabel.setText("Username:");
 
-
         passwordLabel.setText("Password:");
 
-
         roleLabel.setText("Masuk sebagai:");
-
 
         showPasswordCheckBox.setText("Tampilkan password");
         showPasswordCheckBox.addActionListener(new java.awt.event.ActionListener() {
@@ -88,7 +107,14 @@ public class LoginFrame extends javax.swing.JFrame {
                 }
         });
 
-        hintLabel.setText("Akun demo: dosen1, pm1, mhs1");
+        hintLabel.setText("Akun demo: dosen, jofan, mhs1");
+
+        registerButton.setText("Daftar Mahasiswa");
+        registerButton.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent evt) {
+                    registerButtonActionPerformed(evt);
+                }
+        });
 
         exitButton.setText("Keluar");
         exitButton.addActionListener(new java.awt.event.ActionListener() {
@@ -126,6 +152,7 @@ public class LoginFrame extends javax.swing.JFrame {
                             .addComponent(showPasswordCheckBox)))
                     .addComponent(hintLabel)
                     .addGroup(layout.createSequentialGroup()
+                        .addComponent(registerButton)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addComponent(exitButton)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -157,6 +184,7 @@ public class LoginFrame extends javax.swing.JFrame {
                 .addComponent(hintLabel)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(registerButton)
                     .addComponent(loginButton)
                     .addComponent(exitButton))
                 .addContainerGap())
@@ -168,6 +196,24 @@ public class LoginFrame extends javax.swing.JFrame {
     private void showPasswordCheckBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showPasswordCheckBoxActionPerformed
         passwordField.setEchoChar(showPasswordCheckBox.isSelected() ? (char) 0 : '*');
     }//GEN-LAST:event_showPasswordCheckBoxActionPerformed
+
+    private void registerButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_registerButtonActionPerformed
+        if (userRepository == null) {
+            JOptionPane.showMessageDialog(this, "Repository pengguna tidak tersedia untuk pendaftaran.",
+                    "Tidak Tersedia", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        RegisterStudentDialog dialog = (authenticator instanceof AuthService authService)
+                ? new RegisterStudentDialog(this, authService)
+                : new RegisterStudentDialog(this, userRepository);
+        dialog.setVisible(true);
+        if (dialog.getRegisteredUsername() != null) {
+            usernameField.setText(dialog.getRegisteredUsername());
+            passwordField.setText("");
+            roleComboBox.setSelectedItem(User.Role.MAHASISWA.name());
+            passwordField.requestFocusInWindow();
+        }
+    }//GEN-LAST:event_registerButtonActionPerformed
 
     private void exitButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exitButtonActionPerformed
         dispose();
@@ -217,6 +263,7 @@ public class LoginFrame extends javax.swing.JFrame {
     private javax.swing.JButton loginButton;
     private javax.swing.JPasswordField passwordField;
     private javax.swing.JLabel passwordLabel;
+    private javax.swing.JButton registerButton;
     private javax.swing.JComboBox<String> roleComboBox;
     private javax.swing.JLabel roleLabel;
     private javax.swing.JCheckBox showPasswordCheckBox;

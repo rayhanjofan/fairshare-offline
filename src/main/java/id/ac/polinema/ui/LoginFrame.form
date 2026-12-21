@@ -44,6 +44,7 @@
             </Group>
             <Component id="hintLabel" alignment="0" attributes="0"/>
             <Group type="102" attributes="0">
+              <Component id="registerButton" attributes="0"/>
               <EmptySpace max="32767" attributes="0"/>
               <Component id="exitButton" attributes="0"/>
               <EmptySpace max="-2" attributes="0"/>
@@ -82,6 +83,7 @@
           <Component id="hintLabel" attributes="0"/>
           <EmptySpace type="unrelated" max="-2" attributes="0"/>
           <Group type="103" groupAlignment="3" attributes="0">
+            <Component id="registerButton" alignment="3" attributes="0"/>
             <Component id="loginButton" alignment="3" attributes="0"/>
             <Component id="exitButton" alignment="3" attributes="0"/>
           </Group>
@@ -138,8 +140,16 @@
     </Component>
     <Component class="javax.swing.JLabel" name="hintLabel">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Akun demo: dosen1, pm1, mhs1"/>
+        <Property name="text" type="java.lang.String" value="Akun demo: dosen, jofan, mhs1"/>
       </Properties>
+    </Component>
+    <Component class="javax.swing.JButton" name="registerButton">
+      <Properties>
+        <Property name="text" type="java.lang.String" value="Daftar Mahasiswa"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="registerButtonActionPerformed"/>
+      </Events>
     </Component>
     <Component class="javax.swing.JButton" name="exitButton">
       <Properties>

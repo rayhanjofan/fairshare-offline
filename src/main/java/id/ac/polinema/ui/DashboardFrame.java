@@ -2,6 +2,7 @@ package id.ac.polinema.ui;
 
 import id.ac.polinema.model.User;
 import id.ac.polinema.repository.JdbcContributionRepository;
+import id.ac.polinema.repository.JdbcUserRepository;
 import id.ac.polinema.service.ContributionService;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -20,6 +21,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.UIManager;
+import javax.swing.WindowConstants;
 
 /**
  * Hub navigasi dan ringkasan statistik tim untuk FairShare Desk
@@ -30,10 +32,11 @@ import javax.swing.UIManager;
 public class DashboardFrame extends JFrame {
 
     private final ContributionService service;
-    private User currentUser;
+    private final User currentUser;
+    private final Runnable onLogout;
 
     private JLabel activeUserLabel;
-    private JButton switchRoleButton;
+    private JButton logoutButton;
 
     private JLabel totalLogsValueLabel;
     private JLabel totalPointsValueLabel;
@@ -48,16 +51,21 @@ public class DashboardFrame extends JFrame {
     private JButton addContributionButton;
 
     public DashboardFrame() {
-        this(createDefaultUser(), createDefaultService());
+        this(createDefaultUser(), createDefaultService(), null);
     }
 
     public DashboardFrame(ContributionService service) {
-        this(createDefaultUser(), service);
+        this(createDefaultUser(), service, null);
     }
 
     public DashboardFrame(User currentUser, ContributionService service) {
+        this(currentUser, service, null);
+    }
+
+    public DashboardFrame(User currentUser, ContributionService service, Runnable onLogout) {
         this.currentUser = (currentUser != null) ? currentUser : createDefaultUser();
         this.service = Objects.requireNonNull(service, "ContributionService must not be null");
+        this.onLogout = onLogout;
         this.service.seedSampleContributionsIfEmpty();
         initComponents();
         configureWindow();
@@ -66,7 +74,7 @@ public class DashboardFrame extends JFrame {
     }
 
     private static User createDefaultUser() {
-        return new User("USR-01", "dosen1", "Dr. Andi Wijaya", User.Role.DOSEN);
+        return new User("USR-DOSEN", "dosen", "Dr. Andi Wijaya", User.Role.DOSEN);
     }
 
     private static ContributionService createDefaultService() {
@@ -102,9 +110,9 @@ public class DashboardFrame extends JFrame {
         JPanel userControlPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         activeUserLabel = new JLabel();
         activeUserLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
-        switchRoleButton = new JButton("Ganti Role Demo");
+        logoutButton = new JButton("Logout");
         userControlPanel.add(activeUserLabel);
-        userControlPanel.add(switchRoleButton);
+        userControlPanel.add(logoutButton);
 
         headerPanel.add(titleGroup, BorderLayout.WEST);
         headerPanel.add(userControlPanel, BorderLayout.EAST);
@@ -146,11 +154,11 @@ public class DashboardFrame extends JFrame {
         bottomPanel.add(addContributionButton);
 
         // Event Listeners
-        switchRoleButton.addActionListener(evt -> switchDemoRole());
+        logoutButton.addActionListener(evt -> performLogout());
         auditButton.addActionListener(evt -> openAuditFrame());
         teamButton.addActionListener(evt -> showModuleInProgress("Tim & Anggota", "feat/team-management"));
         taskButton.addActionListener(evt -> showModuleInProgress("Tugas & Milestone", "feat/task-management"));
-        weiReportButton.addActionListener(evt -> showModuleInProgress("Laporan WEI", "feat/auth-wei-report"));
+        weiReportButton.addActionListener(evt -> openWeiReportFrame());
         refreshButton.addActionListener(evt -> refreshStatistics());
         addContributionButton.addActionListener(this::addContributionButtonActionPerformed);
 
@@ -187,33 +195,24 @@ public class DashboardFrame extends JFrame {
         setLocationRelativeTo(null);
         refreshButton.setMnemonic('R');
         addContributionButton.setMnemonic('T');
-        switchRoleButton.setToolTipText("Beralih akun demo sementara (LoginFrame dikerjakan di feat/auth-wei-report)");
+        logoutButton.setMnemonic('L');
+        logoutButton.setToolTipText("Keluar dari sesi saat ini dan kembali ke layar login");
     }
 
     private void refreshUserBanner() {
         activeUserLabel.setText(currentUser.getFullName() + " [" + currentUser.getRole() + "]");
     }
 
-    private void switchDemoRole() {
-        User.Role[] roles = User.Role.values();
-        User.Role selected = (User.Role) JOptionPane.showInputDialog(
-                this,
-                "Pilih role demo aktif (LoginFrame penuh dikerjakan di feat/auth-wei-report):",
-                "Ganti Role Demo",
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                roles,
-                currentUser.getRole()
-        );
-        if (selected == null) {
-            return;
+    private void performLogout() {
+        dispose();
+        if (onLogout != null) {
+            onLogout.run();
+        } else {
+            new LoginFrame(
+                    new JdbcUserRepository("fairshare.db"),
+                    user -> new DashboardFrame(user, service).setVisible(true)
+            ).setVisible(true);
         }
-        currentUser = switch (selected) {
-            case DOSEN -> new User("USR-01", "dosen1", "Dr. Andi Wijaya", User.Role.DOSEN);
-            case PM -> new User("USR-02", "pm1", "Rayhan Jofan", User.Role.PM);
-            case MAHASISWA -> new User("USR-03", "mhs1", "Rian Pratama", User.Role.MAHASISWA);
-        };
-        refreshUserBanner();
     }
 
     public final void refreshStatistics() {
@@ -235,6 +234,12 @@ public class DashboardFrame extends JFrame {
             }
         });
         auditFrame.setVisible(true);
+    }
+
+    private void openWeiReportFrame() {
+        WeiReportFrame reportFrame = new WeiReportFrame(service, currentUser);
+        reportFrame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        reportFrame.setVisible(true);
     }
 
     private void showModuleInProgress(String moduleName, String branchName) {
