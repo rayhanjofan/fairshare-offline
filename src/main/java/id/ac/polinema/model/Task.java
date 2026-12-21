@@ -1,96 +1,103 @@
 package id.ac.polinema.model;
 
 /**
- * Model ringan entitas Task/Milestone untuk relasi kontribusi dan integrasi modul task.
- *
- * @author jopan
+ * Entitas task milik sebuah kelompok. Semua aturan validasi data ada di sini
+ * (enkapsulasi) sehingga objek Task tidak pernah berada dalam keadaan tidak sah.
  */
 public class Task {
 
-    private String taskId;
-    private String teamId;
+    private int id; // 0 = belum disimpan
+    private String groupId;
     private String title;
-    private String category;
+    private TaskCategory category;
     private double estimatedHours;
     private String assigneeNim;
-    private String status;
+    private TaskStatus status;
 
-    public Task(
-            String taskId,
-            String teamId,
-            String title,
-            String category,
-            double estimatedHours,
-            String assigneeNim,
-            String status
-    ) {
-        this.taskId = taskId == null ? "" : taskId.trim();
-        this.teamId = teamId == null ? "" : teamId.trim();
-        this.title = title == null ? "" : title.trim();
-        this.category = category == null ? "" : category.trim();
+    /** Task baru (belum punya id, status awal TODO). */
+    public Task(String groupId, String title, TaskCategory category,
+                double estimatedHours, String assigneeNim) {
+        this(0, groupId, title, category, estimatedHours, assigneeNim, TaskStatus.TODO);
+    }
+
+    /** Task lengkap, dipakai saat memuat data dari penyimpanan. */
+    public Task(int id, String groupId, String title, TaskCategory category,
+                double estimatedHours, String assigneeNim, TaskStatus status) {
+        this.id = id;
+        setGroupId(groupId);
+        setTitle(title);
+        setCategory(category);
+        setEstimatedHours(estimatedHours);
+        setAssigneeNim(assigneeNim);
+        setStatus(status);
+    }
+
+    public int getId() { return id; }
+    public String getGroupId() { return groupId; }
+    public String getTitle() { return title; }
+    public TaskCategory getCategory() { return category; }
+    public double getEstimatedHours() { return estimatedHours; }
+    public String getAssigneeNim() { return assigneeNim; }
+    public TaskStatus getStatus() { return status; }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public final void setGroupId(String groupId) {
+        if (groupId == null || groupId.isBlank()) {
+            throw new IllegalArgumentException("Kelompok wajib diisi.");
+        }
+        this.groupId = groupId.trim();
+    }
+
+    public final void setTitle(String title) {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("Judul task wajib diisi.");
+        }
+        this.title = title.trim();
+    }
+
+    public final void setCategory(TaskCategory category) {
+        if (category == null) {
+            throw new IllegalArgumentException("Kategori wajib dipilih.");
+        }
+        this.category = category;
+    }
+
+    public final void setEstimatedHours(double estimatedHours) {
+        if (Double.isNaN(estimatedHours) || estimatedHours <= 0) {
+            throw new IllegalArgumentException("Estimasi jam harus lebih dari 0.");
+        }
         this.estimatedHours = estimatedHours;
-        this.assigneeNim = assigneeNim == null ? "" : assigneeNim.trim();
-        this.status = status == null ? "" : status.trim();
     }
 
-    public String getTaskId() {
-        return taskId;
+    public final void setAssigneeNim(String assigneeNim) {
+        if (assigneeNim == null || assigneeNim.isBlank()) {
+            throw new IllegalArgumentException("NIM penanggung jawab wajib diisi.");
+        }
+        this.assigneeNim = assigneeNim.trim();
     }
 
-    public void setTaskId(String taskId) {
-        this.taskId = taskId == null ? "" : taskId.trim();
+    public final void setStatus(TaskStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Status wajib diisi.");
+        }
+        this.status = status;
     }
 
-    public String getTeamId() {
-        return teamId;
-    }
-
-    public void setTeamId(String teamId) {
-        this.teamId = teamId == null ? "" : teamId.trim();
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title == null ? "" : title.trim();
-    }
-
-    public String getCategory() {
-        return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category == null ? "" : category.trim();
-    }
-
-    public double getEstimatedHours() {
-        return estimatedHours;
-    }
-
-    public void setEstimatedHours(double estimatedHours) {
-        this.estimatedHours = estimatedHours;
-    }
-
-    public String getAssigneeNim() {
-        return assigneeNim;
-    }
-
-    public void setAssigneeNim(String assigneeNim) {
-        this.assigneeNim = assigneeNim == null ? "" : assigneeNim.trim();
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status == null ? "" : status.trim();
+    /** Memajukan status satu langkah (TODO -> IN_PROGRESS -> DONE). */
+    public void advanceStatus() {
+        TaskStatus next = status.next();
+        if (next == null) {
+            throw new IllegalStateException("Task sudah berstatus DONE.");
+        }
+        this.status = next;
     }
 
     @Override
     public String toString() {
-        return title + " [" + category + "]";
+        return "Task#" + id + "[" + title + ", " + category + ", " + estimatedHours
+                + "h, " + assigneeNim + ", " + status + "]";
     }
 }
