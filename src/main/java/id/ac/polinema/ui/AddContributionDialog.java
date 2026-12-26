@@ -199,7 +199,7 @@ public class AddContributionDialog extends JDialog {
             return;
         }
         taskTitleField.setText(selectedTask.getTitle());
-        String category = selectedTask.getCategory().toUpperCase();
+        String category = selectedTask.getCategory().name();
         switch (category) {
             case DocumentContribution.TYPE -> documentRadioButton.setSelected(true);
             case DesignContribution.TYPE -> designRadioButton.setSelected(true);
@@ -306,7 +306,7 @@ public class AddContributionDialog extends JDialog {
         ContributionItem contribution = buildPolymorphicContribution(
                 category,
                 selectedTeam.getTeamId(),
-                selectedTask.getTaskId(),
+                String.valueOf(selectedTask.getId()),
                 selectedMember.getName(),
                 taskTitle,
                 hours,

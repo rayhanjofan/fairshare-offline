@@ -4,6 +4,9 @@ import id.ac.polinema.config.DatabaseConfig;
 import id.ac.polinema.model.User;
 import id.ac.polinema.repository.ContributionRepository;
 import id.ac.polinema.repository.JdbcContributionRepository;
+import id.ac.polinema.repository.JdbcMemberRepository;
+import id.ac.polinema.repository.JdbcTaskRepository;
+import id.ac.polinema.repository.JdbcTeamRepository;
 import id.ac.polinema.repository.JdbcUserRepository;
 import id.ac.polinema.repository.PostgresContributionRepository;
 import id.ac.polinema.repository.PostgresUserRepository;
@@ -85,7 +88,20 @@ public class FairshareOffline {
             }
         }
 
-        ContributionService contributionService = new ContributionService(contributionRepo);
+        ContributionService contributionService;
+        if (postgresActive) {
+            // Modul Tim & Tugas memakai SQLite; mode PostgreSQL tetap memakai data referensi bawaannya.
+            contributionService = new ContributionService(contributionRepo);
+        } else {
+            // Satu sumber data: dropdown kontribusi & laporan WEI membaca tim/anggota/task asli.
+            contributionService = new ContributionService(
+                    contributionRepo,
+                    new JdbcTeamRepository("fairshare.db"),
+                    new JdbcMemberRepository("fairshare.db"),
+                    new JdbcTaskRepository("fairshare.db")
+            );
+            contributionService.seedAcademicDataIfEmpty();
+        }
         contributionService.seedSampleContributionsIfEmpty();
         return new AppContext(contributionService, userRepo, postgresActive);
     }

@@ -156,8 +156,8 @@ public class DashboardFrame extends JFrame {
         // Event Listeners
         logoutButton.addActionListener(evt -> performLogout());
         auditButton.addActionListener(evt -> openAuditFrame());
-        teamButton.addActionListener(evt -> showModuleInProgress("Tim & Anggota", "feat/team-management"));
-        taskButton.addActionListener(evt -> showModuleInProgress("Tugas & Milestone", "feat/task-management"));
+        teamButton.addActionListener(evt -> openTeamFrame());
+        taskButton.addActionListener(evt -> openTaskFrame());
         weiReportButton.addActionListener(evt -> openWeiReportFrame());
         refreshButton.addActionListener(evt -> refreshStatistics());
         addContributionButton.addActionListener(this::addContributionButtonActionPerformed);
@@ -240,6 +240,30 @@ public class DashboardFrame extends JFrame {
         WeiReportFrame reportFrame = new WeiReportFrame(service, currentUser);
         reportFrame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         reportFrame.setVisible(true);
+    }
+
+    private void openTeamFrame() {
+        TeamManagementFrame frame = new TeamManagementFrame();
+        frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        frame.setVisible(true);
+    }
+
+    private void openTaskFrame() {
+        java.util.List<id.ac.polinema.model.Team> teams = service.getAvailableTeams();
+        if (teams.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Belum ada tim. Buat tim terlebih dahulu di menu Tim & Anggota.",
+                    "Tim Kosong", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        id.ac.polinema.model.Team selected = (id.ac.polinema.model.Team) JOptionPane.showInputDialog(
+                this, "Pilih tim untuk mengelola tugasnya:", "Tugas & Milestone",
+                JOptionPane.QUESTION_MESSAGE, null, teams.toArray(), teams.get(0));
+        if (selected == null) {
+            return;
+        }
+        TaskManagementFrame frame = new TaskManagementFrame(selected.getTeamId());
+        frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        frame.setVisible(true);
     }
 
     private void showModuleInProgress(String moduleName, String branchName) {
